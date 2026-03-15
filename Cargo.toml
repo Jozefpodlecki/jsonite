@@ -1,0 +1,6 @@
+[workspace]
+members = [
+    "tests",
+    "jsonite"
+]
+resolver = "2"

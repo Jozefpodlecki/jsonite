@@ -1,0 +1,22 @@
+name: Publish docs
+
+on:
+  push:
+    paths:
+      - 'docs/**/*.md'
+    branches:
+      - master 
+
+jobs:
+  update_docs:
+    name: Publish docs
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v4
+      - uses: peaceiris/actions-mdbook@v1
+      - run: mdbook build
+        working-directory: docs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./docs/book

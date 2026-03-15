@@ -1,0 +1,11 @@
+
+[package]
+name = "jsonite"
+version = "0.1.0"
+edition = "2024"
+description = "A streaming JSON-array parser that yields one object at a time"
+repository = "https://github.com/Jozefpodlecki/jsonite"
+authors = ["Józef Podlecki <jozef.witold.podlecki@gmail.com>"]
+keywords = ["json", "stream", "parser"]
+
+[dependencies]
