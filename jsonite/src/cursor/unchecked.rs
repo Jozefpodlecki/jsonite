@@ -1,4 +1,4 @@
-use crate::cursor::core::{Core, Frame};
+use crate::cursor::core::{Core};
 use crate::scan;
 use std::io::BufRead;
 use std::hint::unreachable_unchecked;
@@ -28,16 +28,12 @@ impl<R: BufRead> UncheckedCursor<R> {
 
     pub fn begin_array(&mut self) {
         self.skip_whitespace();
-        let b = self.bump();
-
-        self.core.stack.push(Frame::Array { first: true });
+        self.bump();
     }
 
     pub fn end_array(&mut self) {
         self.skip_whitespace();
-        let b = self.bump();
-        if b != b']' { unsafe { unreachable_unchecked() }; }
-        self.core.stack.pop();
+        self.bump();
     }
 
     pub fn array_finished(&mut self) -> bool {
@@ -119,7 +115,6 @@ impl<R: BufRead> UncheckedCursor<R> {
         unsafe {
             self.skip_whitespace();
             let b = self.bump();
-            if b != b'"' { unreachable_unchecked() }
 
             let start = self.core.pos;
             loop {

@@ -5,7 +5,7 @@ on:
     paths:
       - 'docs/**/*.md'
     branches:
-      - master 
+      - main 
 
 jobs:
   update_docs:

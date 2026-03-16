@@ -36,6 +36,9 @@ pub struct JsonString(pub String);
 #[derive(Debug)]
 pub struct JsonBool(pub bool);
 
+#[derive(Debug)]
+pub struct JsonOption<T>(pub Option<T>);
+
 macro_rules! impl_json_primitive {
     ($ty:ident, $inner:ty, $read_fn:ident) => {
         impl ArrayStreamDeserialize<Checked> for $ty {
@@ -70,3 +73,31 @@ impl_json_primitive!(JsonF32, f32, read_f32);
 impl_json_primitive!(JsonF64, f64, read_f64);
 impl_json_primitive!(JsonBool, bool, read_bool);
 impl_json_primitive!(JsonString, String, read_string);
+
+impl<T: ArrayStreamDeserialize<Checked>> ArrayStreamDeserialize<Checked> for JsonOption<T> {
+    fn deserialize<I>(it: &mut I) -> <Checked as Mode>::Output<Self>
+    where
+        I: DeserializeIterator<Mode = Checked> {
+         if it.next_is_null()? {
+            it.read_null()?;
+            Ok(JsonOption(None))
+        } else {
+            let inner = T::deserialize(it)?;
+            Ok(JsonOption(Some(inner)))
+        }
+    }
+}
+
+impl<T: ArrayStreamDeserialize<Unchecked>> ArrayStreamDeserialize<Unchecked> for JsonOption<T> {
+    fn deserialize<I>(it: &mut I) -> <Unchecked as Mode>::Output<Self>
+    where
+        I: DeserializeIterator<Mode = Unchecked> {
+        if it.next_is_null() {
+            it.read_null();
+            JsonOption(None)
+        } else {
+            let inner = T::deserialize(it);
+            JsonOption(Some(inner))
+        }
+    }
+}

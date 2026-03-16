@@ -1,18 +1,10 @@
 use std::io::{BufRead, Result as IoResult};
 
-/// Represents the type of frame we are currently parsing
-#[derive(Debug, Clone, Copy)]
-pub enum Frame {
-    Array { first: bool },
-    Object { first: bool },
-}
-
 pub struct Core<R: BufRead> {
     pub reader: R,
     pub buf: Vec<u8>,
     pub pos: usize,
     pub cap: usize,
-    pub stack: Vec<Frame>,
 }
 
 impl<R: BufRead> Core<R> {
@@ -22,7 +14,6 @@ impl<R: BufRead> Core<R> {
             buf: vec![0; 8192],
             pos: 0,
             cap: 0,
-            stack: Vec::new(),
         }
     }
 

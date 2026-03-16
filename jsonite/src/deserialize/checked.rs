@@ -81,7 +81,7 @@ impl<'a, R: BufRead> DeserializeIterator
     fn read_optional_object<T>(&mut self) -> <Self::Mode as Mode>::Output<Option<T>>
     where T: ArrayStreamDeserialize<Self::Mode> {
         if self.cursor.next_is_null()? {
-            self.cursor.read_null();
+            self.cursor.read_null()?;
             Ok(None)
         } else {
             Ok(Some(T::deserialize(self)?))
@@ -108,6 +108,14 @@ impl<'a, R: BufRead> DeserializeIterator
     where
         T: ArrayStreamDeserialize<Self::Mode> {
         todo!()
+    }
+    
+    fn next_is_null(&mut self) -> <Self::Mode as Mode>::Output<bool> {
+        self.cursor.next_is_null()
+    }
+    
+    fn read_null(&mut self) -> <Self::Mode as Mode>::Output<()> {
+        self.cursor.read_null()
     }
 
 }

@@ -190,3 +190,34 @@ where
         Some(item)
     }
 }
+
+impl<'a, R, T> Iterator for ArrayStream<'a, R, T, Unchecked>
+where
+    R: BufRead,
+    T: ArrayStreamDeserialize<Unchecked>,
+{
+    type Item = T;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.finished {
+            return None;
+        }
+
+        match self.cursor.array_finished() {
+            true => {
+                self.finished = true;
+                self.cursor.end_array();
+
+                return None;
+            },
+            false => {}
+        }
+
+        let mut it = ArrayStreamDeserializeIteratorUnchecked::new(&mut self.cursor);
+
+        let item = T::deserialize(&mut it);
+        self.cursor.consume_comma();
+
+        Some(item)
+    }
+}

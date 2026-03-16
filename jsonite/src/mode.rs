@@ -22,26 +22,14 @@ pub trait Mode {
 
     /// The output type for operations.
     type Output<T>;
-
-    /// Wrap a successful value into the output type.
-    fn wrap<T>(value: T) -> Self::Output<T>;
-
-    /// Wrap an error into the output type.
-    fn error<T>(e: Error) -> Self::Output<T>;
 }
 
 impl Mode for Checked {
     type Cursor<R: BufRead> = CheckedCursor<R>;
     type Output<T> = Result<T>;
-
-    fn wrap<T>(value: T) -> Self::Output<T> { Ok(value) }
-    fn error<T>(err: Error) -> Self::Output<T> { Err(err) }
 }
 
 impl Mode for Unchecked {
     type Cursor<R: BufRead> = UncheckedCursor<R>;
     type Output<T> = T;
-
-    fn wrap<T>(value: T) -> Self::Output<T> { value }
-    fn error<T>(err: Error) -> Self::Output<T> { panic!("{}", err) }
 }

@@ -80,25 +80,32 @@
 
 
 
-// #[test]
-// fn should_deserialize_object_array() {
-//     let file = File::open("small.json").unwrap();
-//     let reader = BufReader::new(file);
-//     let mut stream = ArrayStream::<_, Record, Checked>::from_reader(reader).unwrap();
+use std::{fs::File, io::{BufRead, BufReader}};
 
-//     for row in stream {
-//         let record = row.unwrap();
-//     }
-// }
+use jsonite::*;
 
-// #[test]
-// fn should_deserialize_u64_array() {
-//     let json = "       [  1,  2, 3   ]";
-//     let reader = BufReader::new(json.as_bytes());
-//     let mut stream = ArrayStream::<_, JsonU64, Checked>::from_reader(reader).unwrap();
 
-//     for row in stream {
-//         let record = row.unwrap();
-//         println!("{record:?}");
-//     }
-// }
+#[test]
+fn should_deserialize_string_array() {
+    let expected = vec![JsonString("abc".into()), JsonString("ab".into()), JsonString("a".into())];
+    let json = r#"       [  "abc",  "ab", "a"   ]"#;
+    let reader = BufReader::new(json.as_bytes());
+    let mut stream = ArrayStream::<_, JsonString, Unchecked>::from_reader(reader);
+
+    for (i, item) in stream.enumerate() {
+        let record = item;
+        assert_eq!(record.0, expected[i].0);
+    }
+}
+
+#[test]
+fn should_deserialize_u64_array() {
+    let json = "       [  1,  2, 3   ]";
+    let reader = BufReader::new(json.as_bytes());
+    let mut stream = ArrayStream::<_, JsonU64, Unchecked>::from_reader(reader);
+
+    for row in stream {
+        let record = row;
+        println!("{record:?}");
+    }
+}

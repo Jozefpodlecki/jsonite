@@ -8,6 +8,8 @@ pub trait DeserializeIterator {
 
     fn begin_object(&mut self) -> <Self::Mode as Mode>::Output<()>;
     fn end_object(&mut self) -> <Self::Mode as Mode>::Output<()>;
+    fn next_is_null(&mut self) -> <Self::Mode as Mode>::Output<bool>;
+    fn read_null(&mut self) -> <Self::Mode as Mode>::Output<()>;
     fn read<T>(&mut self) -> <Self::Mode as Mode>::Output<T> where T: ArrayStreamDeserialize<Self::Mode>;
 
     fn read_i8(&mut self) -> <Self::Mode as Mode>::Output<i8>;

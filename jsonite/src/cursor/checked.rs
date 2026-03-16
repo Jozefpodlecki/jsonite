@@ -1,21 +1,28 @@
-use crate::cursor::core::{Core, Frame};
+use crate::cursor::core::{Core};
 use crate::scan;
 use crate::error::{Error, Result};
 use std::io::BufRead;
 
+pub enum Frame {
+    Object(bool),
+    Array(bool)
+}
+
 pub struct CheckedCursor<R: BufRead> {
     core: Core<R>,
+    stack: Vec<Frame>
 }
 
 impl<R: BufRead> CheckedCursor<R> {
     pub fn new(reader: R) -> Self {
-        Self { core: Core::new(reader) }
+        Self { core: Core::new(reader), stack: vec![] }
     }
 
     fn skip_whitespace(&mut self) -> Result<()> {
         self.core.fill_buf()?;
         let n = scan::skip_whitespace(self.core.slice());
         self.core.pos += n;
+
         Ok(())
     }
 
@@ -26,15 +33,16 @@ impl<R: BufRead> CheckedCursor<R> {
         }
         let b = self.core.buf[self.core.pos];
         self.core.pos += 1;
+
         Ok(b)
     }
-
 
     pub fn begin_array(&mut self) -> Result<()> {
         self.skip_whitespace()?;
         let b = self.bump()?;
         if b != b'[' { return Err(Error::unexpected("[", b as char)); }
-        self.core.stack.push(Frame::Array { first: true });
+        self.stack.push(Frame::Array(true));
+
         Ok(())
     }
 
@@ -42,7 +50,7 @@ impl<R: BufRead> CheckedCursor<R> {
         self.skip_whitespace()?;
         let b = self.bump()?;
         if b != b']' { return Err(Error::unexpected("]", b as char)); }
-        match self.core.stack.pop() {
+        match self.stack.pop() {
             Some(Frame::Array { .. }) => Ok(()),
             _ => Err(Error::syntax("unexpected ']'")),
         }
@@ -65,7 +73,7 @@ impl<R: BufRead> CheckedCursor<R> {
         self.skip_whitespace()?;
         let b = self.bump()?;
         if b != b'{' { return Err(Error::unexpected("{", b as char)); }
-        self.core.stack.push(Frame::Object { first: true });
+
         Ok(())
     }
 
@@ -73,7 +81,7 @@ impl<R: BufRead> CheckedCursor<R> {
         self.skip_whitespace()?;
         let b = self.bump()?;
         if b != b'}' { return Err(Error::unexpected("}", b as char)); }
-        match self.core.stack.pop() {
+        match self.stack.pop() {
             Some(Frame::Object { .. }) => Ok(()),
             _ => Err(Error::syntax("unexpected '}'")),
         }
@@ -206,6 +214,7 @@ impl<R: BufRead> CheckedCursor<R> {
     pub fn read_f32(&mut self) -> Result<f32> {
         self.skip_whitespace()?;
         let mut s = String::new();
+
         loop {
             let b = self.core.slice().first().copied().unwrap_or(0);
             match b {
@@ -216,6 +225,7 @@ impl<R: BufRead> CheckedCursor<R> {
                 _ => break,
             }
         }
+        
         s.parse::<f32>().map_err(|_| Error::invalid_number("failed to parse f64"))
     }
 
@@ -335,7 +345,9 @@ impl<R: BufRead> CheckedCursor<R> {
                 val = val
                     .checked_mul(10)
                     .and_then(|v| v.checked_add((b - b'0') as i64))
-                    .ok_or_else(|| Error::syntax("integer overflow"))?;
+                    .ok_or_else(|| {
+                        Error::number_overflow(val.to_string(), std::any::type_name::<T>())
+                    })?;
                 self.core.pos += 1;
                 seen = true;
             } else {
@@ -348,10 +360,15 @@ impl<R: BufRead> CheckedCursor<R> {
         }
 
         if negative {
-            val = val.checked_neg().ok_or_else(|| Error::syntax("integer underflow"))?;
+            val = val
+                .checked_neg()
+                .ok_or_else(|| {
+                    Error::number_underflow(val.to_string(), std::any::type_name::<T>())
+                })?;
         }
 
-        T::try_from(val).map_err(|_| Error::syntax("integer out of bounds"))
+        T::try_from(val)
+            .map_err(|_| Error::number_overflow(val.to_string(), std::any::type_name::<T>()))
     }
 
     fn parse_unsigned<T>(&mut self) -> Result<T>
@@ -381,6 +398,7 @@ impl<R: BufRead> CheckedCursor<R> {
             return Err(Error::syntax("expected integer"));
         }
 
-        T::try_from(val).map_err(|_| Error::syntax("integer out of bounds"))
+        T::try_from(val)
+            .map_err(|_| Error::number_overflow(val.to_string(), std::any::type_name::<T>()))
     }
 }
